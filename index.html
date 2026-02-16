@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RP City Ultimate Online Shop</title>
+<style>
+body{margin:0;font-family:tahoma;background:#0b0f1a;color:white;}
+header{background:#020617;text-align:center;padding:15px;font-size:24px;color:#22c55e;box-shadow:0 0 15px #22c55e;}
+.container{max-width:1000px;margin:auto;padding:10px;}
+.section{background:#1e293b;border-radius:10px;padding:12px;margin-top:15px;}
+.product{background:#334155;padding:10px;margin:6px 0;border-radius:8px;display:flex;justify-content:space-between;align-items:center;border:1px solid #38bdf8;}
+button{border:none;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:bold;}
+.plus{background:#22c55e;} .minus,.delete{background:#ef4444;}
+.main-btn{background:#38bdf8;width:100%;margin-top:10px;padding:12px;font-weight:bold;}
+.input-field,textarea{width:100%;padding:6px;margin-top:6px;border-radius:6px;border:none;}
+textarea{height:140px;}
+.total{text-align:center;color:#facc15;font-size:18px;margin-top:10px;}
+a button{width:100%;margin-top:10px;}
+.notice{background:#0f172a;padding:10px;border-radius:8px;margin-bottom:10px;color:#facc15;text-align:center;}
+</style>
+</head>
+<body>
+
+<header>🎮 RP City Ultimate Online Shop</header>
+
+<div class="container">
+
+<div class="notice">
+📌 بعد از پرداخت آنلاین، فیش را ارسال کنید تا سفارش سریع تحویل داده شود.
+</div>
+
+<!-- پنل ادمین -->
+<div class="section">
+<h3>پنل ادمین</h3>
+<input class="input-field" id="newName" placeholder="نام محصول">
+<input class="input-field" id="newPrice" type="number" placeholder="قیمت به سکه">
+<button class="main-btn" onclick="addProduct()">افزودن محصول</button>
+<div id="adminProducts"></div>
+</div>
+
+<!-- فروشگاه -->
+<div class="section">
+<h3>فروشگاه مشتریان</h3>
+<div id="products"></div>
+<div class="total">جمع کل: <span id="total">0</span> سکه</div>
+</div>
+
+<!-- سبد خرید -->
+<div class="section">
+<h3>سبد خرید</h3>
+<div id="cartDiv">سبد خالی است</div>
+</div>
+
+<!-- فرم سفارش -->
+<div class="section">
+<h3>ثبت سفارش</h3>
+<input class="input-field" id="name" placeholder="نام">
+<input class="input-field" id="gameId" placeholder="آیدی بازی">
+<input class="input-field" id="phone" placeholder="شماره تماس">
+<label>آپلود فیش:</label>
+<input type="file" id="receipt">
+
+<button class="main-btn" onclick="createOrder()">ساخت سفارش</button>
+<textarea id="orderText" placeholder="متن سفارش اینجا نمایش داده می‌شود"></textarea>
+
+<!-- دکمه روبیکا -->
+<button class="main-btn" onclick="sendOrder()">ارسال سفارش به روبیکا</button>
+
+<!-- دکمه پرداخت آنلاین (می‌توان لینک واقعی درگاه جایگزین شود) -->
+<a href="#" target="_blank">
+<button class="main-btn">پرداخت آنلاین</button>
+</a>
+</div>
+
+</div>
+
+<script>
+// محصولات اولیه
+let products=[
+{name:"100,000 پول", price:5},
+{name:"500,000 پول", price:20},
+{name:"1,000,000 پول", price:35},
+{name:"5,000,000 پول", price:150},
+{name:"VIP روزانه", price:10},
+{name:"VIP هفتگی", price:40},
+{name:"VIP ماهانه", price:120},
+{name:"پک اسلحه معمولی", price:25},
+{name:"پک اسلحه حرفه‌ای", price:60},
+{name:"جلیقه", price:8},
+{name:"کیت درمان", price:5},
+{name:"ماشین اقتصادی", price:50},
+{name:"ماشین اسپرت", price:120},
+{name:"ماشین ویژه", price:250},
+{name:"خانه معمولی", price:80},
+{name:"خانه لوکس", price:200},
+{name:"مغازه", price:300}
+];
+
+let cart={};
+
+// رندر محصولات مشتری
+function renderProducts(){
+let html="";
+products.forEach((p,i)=>{
+html+=`<div class="product"><div>${p.name} - ${p.price} سکه</div>
+<div><button class="plus" onclick="addCart(${i})">+</button>
+<button class="minus" onclick="removeCart(${i})">-</button></div></div>`;
+});
+document.getElementById("products").innerHTML=html;
+}
+
+// رندر پنل ادمین
+function renderAdmin(){
+let html="";
+products.forEach((p,i)=>{
+html+=`<div class="product"><div>${p.name} - ${p.price} سکه</div>
+<button class="delete" onclick="deleteProduct(${i})">حذف</button></div>`;
+});
+document.getElementById("adminProducts").innerHTML=html;
+}
+
+// افزودن محصول ادمین
+function addProduct(){
+let name=document.getElementById("newName").value;
+let price=parseInt(document.getElementById("newPrice").value);
+if(name && price){
+products.push({name,price});
+document.getElementById("newName").value="";
+document.getElementById("newPrice").value="";
+renderProducts();
+renderAdmin();
+}
+}
+
+// حذف محصول ادمین
+function deleteProduct(i){products.splice(i,1); renderProducts(); renderAdmin();}
+
+// سبد خرید
+function addCart(i){if(!cart[i]) cart[i]={name:products[i].name,price:products[i].price,qty:0}; cart[i].qty++; renderCart();}
+function removeCart(i){if(cart[i]){cart[i].qty--; if(cart[i].qty<=0) delete cart[i]; renderCart();}}
+function renderCart(){let html=""; let total=0; for(let i in cart){let item=cart[i]; let sum=item.qty*item.price; total+=sum; html+=`<div class="product">${item.name} × ${item.qty} = ${sum} سکه</div>`;}
+document.getElementById("cartDiv").innerHTML=html||"سبد خالی است"; document.getElementById("total").innerText=total;}
+
+// سفارش
+function createOrder(){
+let name=document.getElementById("name").value;
+let gameId=document.getElementById("gameId").value;
+let phone=document.getElementById("phone").value;
+let text="سفارش RP City\n";
+text+="نام: "+name+"\nآیدی: "+gameId+"\nشماره: "+phone+"\nمحصولات:\n";
+let total=0;
+for(let i in cart){let item=cart[i]; let sum=item.qty*item.price; total+=sum; text+=item.name+" × "+item.qty+"\n";}
+text+="جمع کل: "+total+" سکه";
+document.getElementById("orderText").value=text; window.orderText=text;
+}
+
+// ارسال به روبیکا
+function sendOrder(){if(window.orderText){let encoded=encodeURIComponent(window.orderText); window.open("https://rubika.ir/Mahan2006ggh");}}
+
+// بارگذاری اولیه
+renderProducts(); renderAdmin(); renderCart();
+</script>
+
+</body>
+</html>
